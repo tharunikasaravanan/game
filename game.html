@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cryptogunner's Adventure Mode</title>
+
+  <!-- Bootstrap 5.3.3 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <link rel="icon" href="https://cryptogunner.online/wp-content/uploads/2023/03/Logotipo_Token2.png" type="image/x-icon">
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rubik+Wet+Paint&display=swap');
+
+    body {
+      overflow: hidden;
+      background-image: url("https://images8.alphacoders.com/133/thumb-1920-1330717.png");
+      background-repeat: no-repeat;
+      background-size: 100% 100%;
+      height: 100vh;
+      text-align: left;
+      cursor: default;
+    }
+
+    h3 {
+      color: red;
+      text-align: center;
+      font-family: "Rubik Wet Paint", sans-serif;
+      padding: 10px;
+    }
+
+    .game-rules::-webkit-scrollbar {
+      display: none !important;
+    }
+
+    .game-rules {
+      overflow: auto;
+      scrollbar-width: none !important;
+      color: white;
+      display: block;
+      padding: 30px 50px;
+      max-width: 30%;
+      margin: 20px auto;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0));
+      backdrop-filter: blur(5px);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.30);
+    }
+
+    button {
+      margin-bottom: 50px;
+      z-index: 1000;
+      color: #fff;
+      border: 2px solid #fff;
+      background: goldenrod;
+      padding: 15px 45px;
+      font-size: 1.3rem;
+      outline: none;
+      font-weight: 700;
+    }
+
+    #bullets, #timer, #score {
+      font-family: "Rubik Wet Paint", sans-serif;
+      font-size: 40px;
+      color: #ff0000;
+      margin-right: 10px;
+    }
+
+    #bullets-num, #timer-num, #score-num {
+      font-family: sans-serif;
+      font-size: 40px;
+      color: #fff;
+      text-shadow: -2px -2px 0 black, 2px -2px 0 black, -2px 2px 0 black, 2px 2px 0 black;
+    }
+
+    .container-timer, .container-bullets, .container-score {
+      display: flex;
+      flex-direction: row;
+    }
+
+    .start-timer {
+      margin-top: 20vh;
+    }
+
+    .container, .container-game-info, .container-button-start, .container-collect-cgun {
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+
+    .container {
+      flex-direction: column;
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .container-game-info {
+      flex-direction: row;
+      justify-content: space-around;
+      width: 100%;
+    }
+
+    .container-button-start {
+      width: fit-content;
+      margin-top: 0vh;
+    }
+
+    .bulletHole, .bloodSpot {
+      position: absolute;
+      height: 50px;
+      transform: translate(-50%, -50%);
+      display: none;
+      z-index: 3;
+    }
+
+    .cursor {
+      position: absolute;
+      height: 70px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 2;
+      transition: 0.3s transform ease;
+      transform-origin: 100% 100%;
+      display: none;
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 150px;
+      font-family: sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="container-game-info">
+      <div class="container-bullets"><h2 id="bullets">Bullets:</h2><h2 id="bullets-num"></h2></div>
+      <div class="container-timer"><h2 id="timer">Timer:</h2><h2 id="timer-num"></h2></div>
+      <div class="container-score"><h2 id="score">Score:</h2><h2 id="score-num"></h2></div>
+    </div>
+
+    <button type="button" class="button">START</button>
+    <div class="start-timer"><h1 id="start-timer"></h1></div>
+
+    <div class="game-rules">
+      <h3>The Undead army is coming...</h3>
+      <ul>
+        <li>Shoot zombies to earn 2 $CGUNs per hit.</li>
+        <li>Game over if bullets or time runs out.</li>
+        <li>Reach max score to win!</li>
+        <li>Use your mouse to aim and click to shoot.</li>
+      </ul>
+    </div>
+
+    <img src="https://clipart-library.com/img1/37366.gif" alt="Crosshair" class="cursor" />
+    <img src="https://clipart-library.com/images_k/bullet-hole-transparent/bullet-hole-transparent-19.png" alt="Bullet Hole" class="bulletHole" />
+    <img src="https://clipart-library.com/images/Lcd5A9bbi.png" alt="Blood Spot" class="bloodSpot" />
+  </div>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const maxScore = 10;
+    let timerCount = 12;
+    let bullets = 11;
+    let timer, startTimerCount = 3, startTimer, gameStarted = false, score = 0, canShoot = false;
+
+    const shootAudio = new Audio("https://cdn.pixabay.com/download/audio/2022/03/26/audio_d0ed19ffb1.mp3?filename=gun_in_small_room_02-107590.mp3");
+    shootAudio.volume = 0.07;
+    const moneySound = new Audio("https://cryptogunner.online/wp-content/uploads/2023/05/coins.mp3");
+    moneySound.volume = 0.2;
+
+    const bulletsElementNum = document.querySelector("#bullets-num");
+    const scoreElementNum = document.querySelector("#score-num");
+    const timerElementNum = document.querySelector("#timer-num");
+    const cursor = document.querySelector(".cursor");
+    const container = document.querySelector(".container");
+    const bulletHole = document.querySelector(".bulletHole");
+    const bloodSpot = document.querySelector(".bloodSpot");
+    const button = document.querySelector(".button");
+    const zombie = document.createElement("img");
+    const startTimerElementNum = document.getElementById("start-timer");
+    const gameRules = document.querySelector(".game-rules");
+
+    const randomNumber = Math.floor(Math.random() * 100);
+    zombie.classList.add("zombie");
+    let backgroundMusic;
+
+    if (randomNumber <= 33)
+      backgroundMusic = new Audio('https://cryptogunner.online/wp-content/uploads/2023/05/background-sound.mp3');
+    else if (randomNumber <= 66)
+      backgroundMusic = new Audio('https://cryptogunner.online/wp-content/uploads/2023/04/Creepy-Action.mp3');
+    else
+      backgroundMusic = new Audio('https://cryptogunner.online/wp-content/uploads/2023/04/Castle-of-Horrors.mp3');
+
+    function randomZombiePos() {
+      const contHeight = container.offsetHeight;
+      const contWidth = container.offsetWidth;
+      const randTop = Math.random() * (contHeight - 100);
+      const randLeft = Math.random() * (contWidth - 100);
+      zombie.style.position = "absolute";
+      zombie.style.top = randTop + "px";
+      zombie.style.left = randLeft + "px";
+    }
+
+    button.addEventListener("click", startGame);
+
+    function startGame() {
+      if (button.innerText === "START") {
+        button.style.display = "none";
+        gameRules.style.display = "none";
+
+        startTimer = setInterval(() => {
+          startTimerElementNum.innerText = startTimerCount;
+          startTimerCount--;
+          if (startTimerCount < 0) {
+            clearInterval(startTimer);
+            startTimerElementNum.innerText = "GO!";
+            startTimerElementNum.style.color = "#7CFC00";
+            setTimeout(() => {
+              startTimerElementNum.style.display = "none";
+              initializeGame();
+              backgroundMusic.play();
+            }, 1000);
+          }
+        }, 1000);
+      }
+    }
+
+    function initializeGame() {
+      canShoot = true;
+      gameStarted = true;
+      document.body.style.cursor = "none";
+      cursor.style.display = "block";
+      container.appendChild(zombie);
+      zombie.src = "https://clipart-library.com/images_k/zombie-head-silhouette/zombie-head-silhouette-24.png";
+      randomZombiePos();
+      setInterval(randomZombiePos, 1000);
+
+      bulletsElementNum.innerHTML = bullets;
+      scoreElementNum.innerHTML = `${score} / ${maxScore}`;
+      timerElementNum.innerHTML = timerCount;
+
+      timer = setInterval(() => {
+        timerElementNum.innerHTML = timerCount;
+        timerCount--;
+        if (timerCount < 0) endGame();
+      }, 1000);
+    }
+
+    function endGame() {
+      try { container.removeChild(zombie); } catch {}
+      button.innerText = "GAME OVER!";
+      button.style.display = "block";
+      gameStarted = false;
+      document.body.style.cursor = "default";
+      cursor.style.display = "none";
+      clearInterval(timer);
+    }
+
+    window.addEventListener("mousedown", e => {
+      if (gameStarted && canShoot) shoot(e);
+    });
+
+    function shoot(e) {
+      canShoot = false;
+      bulletHole.style.top = e.pageY + "px";
+      bulletHole.style.left = e.pageX + "px";
+      shootAudio.play();
+      bulletHole.style.display = "block";
+      setTimeout(() => (bulletHole.style.display = "none"), 300);
+      bullets--;
+      bulletsElementNum.innerHTML = bullets;
+      if (e.target === zombie) {
+        score++;
+        bloodSpot.style.top = e.pageY + "px";
+        bloodSpot.style.left = e.pageX + "px";
+        bloodSpot.style.display = "block";
+        setTimeout(() => (bloodSpot.style.display = "none"), 300);
+        scoreElementNum.innerHTML = `${score} / ${maxScore}`;
+      }
+      if (bullets <= 0 || score >= maxScore) endGame();
+      setTimeout(() => (canShoot = true), 400);
+    }
+
+    window.addEventListener("mousemove", e => {
+      cursor.style.top = e.pageY + "px";
+      cursor.style.left = e.pageX + "px";
+    });
+  </script>
+</body>
+</html>
